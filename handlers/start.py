@@ -1,7 +1,7 @@
 from telegram import Update
 from telegram.ext import ContextTypes
 
-from keyboards.main_menu import main_menu
+from keyboards.main_menu import keyboard_main
 
 
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -13,7 +13,7 @@ Halo {nama} 👋
 
 Selamat datang di
 
-💰 FinanceBot V2
+💰 <b>FinanceBot V2</b>
 
 Silakan pilih menu di bawah.
 """
@@ -22,6 +22,8 @@ Silakan pilih menu di bawah.
 
         teks,
 
-        reply_markup=main_menu()
+        parse_mode="HTML",
+
+        reply_markup=keyboard_main()
 
     )
