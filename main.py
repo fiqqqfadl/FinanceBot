@@ -54,7 +54,7 @@ def main():
     )
 
     conversation = ConversationHandler(
-
+        allow_reentry=True,
         entry_points=[
 
             MessageHandler(
