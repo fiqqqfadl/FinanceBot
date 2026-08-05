@@ -1,266 +1,170 @@
-import requests
-
-from config import API_URL
-
-
-# ===========================
-# INTERNAL
-# ===========================
-
-def _get(params):
-
-    try:
-
-        response = requests.get(
-            API_URL,
-            params=params,
-            timeout=10,
-            allow_redirects=True
-        )
-
-        return response.json()
-
-    except Exception as e:
-
-        return {
-            "success": False,
-            "message": str(e)
-        }
-
-
-def _post(data):
-
-    try:
-
-        response = requests.post(
-            API_URL,
-            json=data,
-            timeout=10
-        )
-
-        return response.json()
-
-    except Exception as e:
-
-        return {
-            "success": False,
-            "message": str(e)
-        }
-
-
-# ===========================
-# KATEGORI
-# ===========================
-
-def get_kategori(jenis):
-
-    return _get({
-
-        "action": "kategori",
-
-        "jenis": jenis
-
-    })
-
-
-# ===========================
-# TRANSAKSI
-# ===========================
-
-def tambah_transaksi(
-
-    jenis,
-
-    kategori,
-
-    nominal,
-
-    keterangan
-
-):
-
-    return _post({
-
-        "action": "tambahTransaksi",
-
-        "jenis": jenis,
-
-        "kategori": kategori,
-
-        "nominal": nominal,
-
-        "keterangan": keterangan
-
-    })
-
-
-# ===========================
-# BULAN
-# ===========================
-
-def get_bulan():
-
-    return _get({
-
-        "action": "bulan"
-
-    })
-
-
-# ===========================
-# DASHBOARD
-# ===========================
-
-def get_dashboard(
-
-    bulan,
-
-    tahun
-
-):
-
-    return _get({
-
-        "action": "dashboard",
-
-        "bulan": bulan,
-
-        "tahun": tahun
-
-    })
-
-
-# ===========================
-# DASHBOARD TAGIHAN
-# ===========================
-
-def get_dashboard_tagihan(
-
-    bulan,
-
-    tahun
-
-):
-
-    return _get({
-
-        "action": "dashboardTagihan",
-
-        "bulan": bulan,
-
-        "tahun": tahun
-
-    })
-
-
-# ===========================
-# TAGIHAN
-# ===========================
-
-def get_tagihan():
-
-    return _get({
-
-        "action": "tagihan"
-
-    })
-
-
-def tambah_tagihan(
-
-    nama,
-
-    nominal,
-
-    jatuh_tempo,
-
-    jenis
-
-):
-
-    return _post({
-
-        "action": "tambahTagihan",
-
-        "nama": nama,
-
-        "nominal": nominal,
-
-        "jatuhTempo": jatuh_tempo,
-
-        "jenis": jenis
-
-    })
-
-
-def edit_tagihan(
-
-    id,
-
-    nama,
-
-    nominal,
-
-    jatuh_tempo,
-
-    jenis
-
-):
-
-    return _post({
-
-        "action": "editTagihan",
-
-        "id": id,
-
-        "nama": nama,
-
-        "nominal": nominal,
-
-        "jatuhTempo": jatuh_tempo,
-
-        "jenis": jenis
-
-    })
-
-
-def hapus_tagihan(id):
-
-    return _post({
-
-        "action": "hapusTagihan",
-
-        "id": id
-
-    })
-
-
-# ===========================
-# PEMBAYARAN TAGIHAN
-# ===========================
-
-def bayar_tagihan(
-
-    bulan,
-
-    tahun,
-
+from telegram.ext import (
+    Application,
+    CommandHandler,
+    ConversationHandler,
+    MessageHandler,
+    filters,
+)
+
+from config import (
+    BOT_TOKEN,
+    PORT,
+    WEBHOOK_URL,
+    WEBHOOK_SECRET,
+)
+
+from handlers.start import start
+
+from handlers.menu import (
+    menu,
+    dashboard,
+    pilih_bulan,
+    pengaturan,
+)
+
+from handlers.tagihan import (
     tagihan,
+    pilih_bulan_tagihan,
+)
 
-    nominal
+from handlers.transaksi import (
+    pilih_kategori,
+    input_nominal,
+    input_keterangan,
+)
 
-):
+from states import (
+    PILIH_BULAN,
+    PILIH_BULAN_TAGIHAN,
+    PILIH_KATEGORI,
+    INPUT_NOMINAL,
+    INPUT_KETERANGAN,
+)
 
-    return _post({
 
-        "action": "bayarTagihan",
+def main():
 
-        "bulan": bulan,
+    app = Application.builder().token(BOT_TOKEN).build()
 
-        "tahun": tahun,
+    app.add_handler(
+        CommandHandler(
+            "start",
+            start
+        )
+    )
 
-        "tagihan": tagihan,
+    conversation = ConversationHandler(
 
-        "nominal": nominal
+        entry_points=[
 
-    })
+            MessageHandler(
+                filters.Regex("^➖ Pengeluaran$"),
+                menu
+            ),
+
+            MessageHandler(
+                filters.Regex("^➕ Pemasukan$"),
+                menu
+            ),
+
+            MessageHandler(
+                filters.Regex("^📊 Dashboard$"),
+                dashboard
+            ),
+
+            MessageHandler(
+                filters.Regex("^🏠 Tagihan$"),
+                tagihan
+            ),
+
+        ],
+
+        states={
+
+            PILIH_BULAN_TAGIHAN: [
+
+                MessageHandler(
+                    filters.TEXT & ~filters.COMMAND,
+                    pilih_bulan_tagihan
+                )
+
+            ],
+
+            PILIH_BULAN: [
+
+                MessageHandler(
+                    filters.TEXT & ~filters.COMMAND,
+                    pilih_bulan
+                )
+
+            ],
+
+            PILIH_KATEGORI: [
+
+                MessageHandler(
+                    filters.TEXT & ~filters.COMMAND,
+                    pilih_kategori
+                )
+
+            ],
+
+            INPUT_NOMINAL: [
+
+                MessageHandler(
+                    filters.TEXT & ~filters.COMMAND,
+                    input_nominal
+                )
+
+            ],
+
+            INPUT_KETERANGAN: [
+
+                MessageHandler(
+                    filters.TEXT & ~filters.COMMAND,
+                    input_keterangan
+                )
+
+            ],
+
+        },
+
+        fallbacks=[],
+
+    )
+
+    app.add_handler(conversation)
+
+    app.add_handler(
+
+        MessageHandler(
+            filters.Regex("^⚙️ Pengaturan$"),
+            pengaturan
+        )
+
+    )
+
+    print("=" * 40)
+    print("FinanceBot V2 Running...")
+    print("=" * 40)
+
+    if WEBHOOK_URL:
+
+        print("Mode : WEBHOOK")
+        print(f"URL : {WEBHOOK_URL}")
+
+        app.run_webhook(
+            listen="0.0.0.0",
+            port=PORT,
+            url_path=WEBHOOK_SECRET,
+            webhook_url=f"{WEBHOOK_URL}/{WEBHOOK_SECRET}",
+        )
+
+    else:
+
+        print("Mode : POLLING")
+
+        app.run_polling()
+
+
+if __name__ == "__main__":
+    main()
