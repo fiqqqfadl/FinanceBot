@@ -1,5 +1,8 @@
 from telegram import Update
-from telegram.ext import ContextTypes
+from telegram.ext import (
+    ContextTypes,
+    ConversationHandler,
+)
 
 from services.api import (
     get_bulan,
@@ -8,6 +11,8 @@ from services.api import (
 
 from keyboards.bulan import keyboard_bulan
 from keyboards.main_menu import keyboard_main
+
+from states import PILIH_BULAN_TAGIHAN
 
 
 def rupiah(angka):
@@ -36,7 +41,7 @@ async def tagihan(update: Update, context: ContextTypes.DEFAULT_TYPE):
             f"❌ {hasil['message']}"
         )
 
-        return
+        return ConversationHandler.END
 
     context.user_data["bulan_tagihan"] = hasil["data"]
 
@@ -52,10 +57,24 @@ async def tagihan(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
     )
 
+    return PILIH_BULAN_TAGIHAN
+
 
 async def pilih_bulan_tagihan(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
     text = update.message.text
+
+    if text == "❌ Batal":
+
+        await update.message.reply_text(
+
+            "Menu Utama",
+
+            reply_markup=keyboard_main()
+
+        )
+
+        return ConversationHandler.END
 
     bulan_list = context.user_data.get(
         "bulan_tagihan",
@@ -77,7 +96,7 @@ async def pilih_bulan_tagihan(update: Update, context: ContextTypes.DEFAULT_TYPE
             "❌ Bulan tidak ditemukan."
         )
 
-        return
+        return PILIH_BULAN_TAGIHAN
 
     hasil = get_dashboard_tagihan(
         pilih["bulan"],
@@ -87,10 +106,10 @@ async def pilih_bulan_tagihan(update: Update, context: ContextTypes.DEFAULT_TYPE
     if not hasil["success"]:
 
         await update.message.reply_text(
-            hasil["message"]
+            f"❌ {hasil['message']}"
         )
 
-        return
+        return ConversationHandler.END
 
     data = hasil["data"]
 
@@ -99,25 +118,25 @@ async def pilih_bulan_tagihan(update: Update, context: ContextTypes.DEFAULT_TYPE
 
 📅 {pilih['label']}
 
-━━━━━━━━━━━━━━
+━━━━━━━━━━━━━━━━━━
 
 💰 <b>Total Tagihan</b>
 
 {rupiah(data["totalSudah"] + data["totalBelum"])}
 
-━━━━━━━━━━━━━━
+━━━━━━━━━━━━━━━━━━
 
 💳 <b>Sudah Dibayar</b>
 
 {rupiah(data["totalSudah"])}
 
-━━━━━━━━━━━━━━
+━━━━━━━━━━━━━━━━━━
 
 💸 <b>Sisa</b>
 
 {rupiah(data["totalBelum"])}
 
-━━━━━━━━━━━━━━
+━━━━━━━━━━━━━━━━━━
 
 📈 <b>Progress</b>
 
@@ -128,15 +147,17 @@ async def pilih_bulan_tagihan(update: Update, context: ContextTypes.DEFAULT_TYPE
 
     for item in data["data"]:
 
-        status = "✅ Lunas"
+        if item["sisa"] == 0:
 
-        if item["sisa"] > 0:
+            status = "✅ Lunas"
+
+        else:
 
             status = f"💸 Sisa {rupiah(item['sisa'])}"
 
         pesan += f"""
 
-━━━━━━━━━━━━━━
+━━━━━━━━━━━━━━━━━━
 
 🏠 <b>{item['nama']}</b>
 
@@ -156,3 +177,5 @@ async def pilih_bulan_tagihan(update: Update, context: ContextTypes.DEFAULT_TYPE
         reply_markup=keyboard_main()
 
     )
+
+    return ConversationHandler.END
