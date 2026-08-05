@@ -30,7 +30,6 @@ from states import (
     PILIH_KATEGORI,
     INPUT_NOMINAL,
     INPUT_KETERANGAN,
-    END,
 )
 
 
@@ -102,35 +101,39 @@ def main():
         MessageHandler(
             filters.Regex("^📊 Dashboard$"),
             dashboard
+        )
     )
-)
 
     app.add_handler(
         MessageHandler(
             filters.Regex("^⚙️ Pengaturan$"),
             pengaturan
+        )
     )
-)
 
     print("=" * 40)
-print("FinanceBot V2 Running...")
-print("=" * 40)
+    print("FinanceBot V2 Running...")
+    print("=" * 40)
 
-if WEBHOOK_URL:
+    if WEBHOOK_URL:
 
-    print("Mode : WEBHOOK")
-    print(f"URL : {WEBHOOK_URL}")
+        print("Mode : WEBHOOK")
+        print(f"URL : {WEBHOOK_URL}")
 
-    app.run_webhook(
-        listen="0.0.0.0",
-        port=PORT,
-        url_path=WEBHOOK_SECRET,
-        webhook_url=f"{WEBHOOK_URL}/{WEBHOOK_SECRET}",
-        secret_token=WEBHOOK_SECRET,
-    )
+        app.run_webhook(
+            listen="0.0.0.0",
+            port=PORT,
+            url_path=WEBHOOK_SECRET,
+            webhook_url=f"{WEBHOOK_URL}/{WEBHOOK_SECRET}",
+            secret_token=WEBHOOK_SECRET,
+        )
 
-else:
+    else:
 
-    print("Mode : POLLING")
+        print("Mode : POLLING")
 
-    app.run_polling()
+        app.run_polling()
+
+
+if __name__ == "__main__":
+    main()
