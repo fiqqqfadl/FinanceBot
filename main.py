@@ -6,7 +6,12 @@ from telegram.ext import (
     filters,
 )
 
-from config import BOT_TOKEN
+from config import (
+    BOT_TOKEN,
+    PORT,
+    WEBHOOK_URL,
+    WEBHOOK_SECRET,
+)
 
 from handlers.start import start
 from handlers.menu import (
