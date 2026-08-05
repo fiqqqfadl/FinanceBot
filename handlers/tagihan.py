@@ -22,6 +22,7 @@ def rupiah(angka):
 def progress_bar(progress):
 
     total = 10
+
     isi = round(progress / 10)
 
     return "█" * isi + "░" * (total - isi)
@@ -63,11 +64,8 @@ async def pilih_bulan_tagihan(update: Update, context: ContextTypes.DEFAULT_TYPE
     if text == "❌ Batal":
 
         await update.message.reply_text(
-
             "Menu Utama",
-
             reply_markup=keyboard_main()
-
         )
 
         return ConversationHandler.END
@@ -84,6 +82,7 @@ async def pilih_bulan_tagihan(update: Update, context: ContextTypes.DEFAULT_TYPE
         if text == f"📅 {item['label']}":
 
             pilih = item
+
             break
 
     if not pilih:
@@ -95,14 +94,19 @@ async def pilih_bulan_tagihan(update: Update, context: ContextTypes.DEFAULT_TYPE
         return PILIH_BULAN_TAGIHAN
 
     hasil = get_dashboard_tagihan(
+
         pilih["bulan"],
+
         pilih["tahun"]
+
     )
 
     if not hasil["success"]:
 
         await update.message.reply_text(
-            hasil["message"]
+
+            f"❌ {hasil['message']}"
+
         )
 
         return ConversationHandler.END
@@ -116,17 +120,23 @@ async def pilih_bulan_tagihan(update: Update, context: ContextTypes.DEFAULT_TYPE
 
 ━━━━━━━━━━━━━━━━━━
 
-💰 Total Tagihan
+💰 <b>Total Tagihan</b>
 
 {rupiah(data["totalSudah"] + data["totalBelum"])}
 
-💳 Sudah Dibayar
+💳 <b>Sudah Dibayar</b>
 
 {rupiah(data["totalSudah"])}
 
-💸 Sisa
+💸 <b>Sisa</b>
 
 {rupiah(data["totalBelum"])}
+
+📊 <b>Progress Keseluruhan</b>
+
+{progress_bar(data["progress"])}
+
+{data["progress"]}%
 
 ━━━━━━━━━━━━━━━━━━
 """
@@ -139,48 +149,46 @@ async def pilih_bulan_tagihan(update: Update, context: ContextTypes.DEFAULT_TYPE
 
         if item["jenis"] == "Cicilan":
 
+            icon = "🟢" if item["status"] == "Lunas" else "🟡"
+
             pesan += f"""
+💻 <b>{item['nama']}</b>
 
-💻 <b>{item["nama"]}</b>
+💳 Cicilan ke-{item['cicilanKe']} dari {item['totalCicilan']}
 
-💳 Cicilan ke-{item["cicilanKe"]} dari {item["totalCicilan"]}
+{progress_bar(item['progress'])}
 
-{progress_bar(item["progress"])}
+{item['progress']}%
 
-{item["progress"]}%
+💰 {rupiah(item['sudahDibayar'])} / {rupiah(item['totalTagihan'])}
 
-💰 {rupiah(item["sudahDibayar"])}
-/
-{rupiah(item["totalTagihan"])}
+📅 Sisa {item['sisaCicilan']} cicilan
 
-📅 Sisa {item["sisaCicilan"]} cicilan
-
-🟡 {item["status"]}
+{icon} {item['status']}
 
 ━━━━━━━━━━━━━━━━━━
 """
 
         # ==========================
-        # TETAP
+        # TAGIHAN TETAP
         # ==========================
 
         else:
 
+            icon = "🟢" if item["status"] == "Lunas" else "🔴"
+
             pesan += f"""
+🏠 <b>{item['nama']}</b>
 
-🏠 <b>{item["nama"]}</b>
+{progress_bar(item['progress'])}
 
-{progress_bar(item["progress"])}
+{item['progress']}%
 
-{item["progress"]}%
+💰 {rupiah(item['sudahDibayar'])} / {rupiah(item['totalTagihan'])}
 
-💰 {rupiah(item["sudahDibayar"])}
-/
-{rupiah(item["totalTagihan"])}
+💸 Sisa {rupiah(item['sisaNominal'])}
 
-💸 Sisa
-
-{rupiah(item["sisaNominal"])}
+{icon} {item['status']}
 
 ━━━━━━━━━━━━━━━━━━
 """
