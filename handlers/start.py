@@ -1,7 +1,7 @@
 from telegram import Update
 from telegram.ext import ContextTypes
 
-from keyboards.main_menu import main_menu
+from keyboards.main_menu import keyboard_main
 
 
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -21,8 +21,8 @@ Asisten keuangan pribadi untuk membantu mengelola pemasukan, pengeluaran, tagiha
 
 • 💵 Catat pemasukan
 • 💸 Catat pengeluaran
-• 📈 Dashboard Keuangan
-• 🏠 Tagihan & Cicilan
+• 📈 Dashboard keuangan
+• 🏠 Tagihan & cicilan
 
 ━━━━━━━━━━━━━━━━━━
 
@@ -34,5 +34,5 @@ Silakan pilih menu di bawah untuk memulai.
     await update.message.reply_text(
         teks,
         parse_mode="HTML",
-        reply_markup=main_menu()
+        reply_markup=keyboard_main()
     )
