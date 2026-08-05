@@ -12,7 +12,7 @@ from services.api import (
 
 from keyboards.kategori import keyboard_kategori
 from keyboards.bulan import keyboard_bulan
-from keyboards.main_menu import main_menu
+from keyboards.main_menu import keyboard_main
 
 from states import (
     PILIH_BULAN,
@@ -21,6 +21,7 @@ from states import (
 
 
 def rupiah(angka):
+
     return "Rp{:,.0f}".format(
         abs(angka)
     ).replace(",", ".")
@@ -31,12 +32,15 @@ async def menu(update: Update, context: ContextTypes.DEFAULT_TYPE):
     text = update.message.text
 
     if text == "➖ Pengeluaran":
+
         jenis = "Pengeluaran"
 
     elif text == "➕ Pemasukan":
+
         jenis = "Pemasukan"
 
     else:
+
         return ConversationHandler.END
 
     context.user_data["jenis"] = jenis
@@ -46,16 +50,21 @@ async def menu(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if not hasil["success"]:
 
         await update.message.reply_text(
+
             f"❌ {hasil['message']}"
+
         )
 
         return ConversationHandler.END
 
     await update.message.reply_text(
+
         f"Silakan pilih kategori {jenis.lower()}",
+
         reply_markup=keyboard_kategori(
             hasil["data"]
         )
+
     )
 
     return PILIH_KATEGORI
@@ -68,7 +77,9 @@ async def dashboard(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if not hasil["success"]:
 
         await update.message.reply_text(
+
             f"❌ {hasil['message']}"
+
         )
 
         return ConversationHandler.END
@@ -76,11 +87,15 @@ async def dashboard(update: Update, context: ContextTypes.DEFAULT_TYPE):
     context.user_data["bulan_list"] = hasil["data"]
 
     await update.message.reply_text(
+
         "📅 <b>Pilih Bulan Dashboard</b>",
+
         parse_mode="HTML",
+
         reply_markup=keyboard_bulan(
             hasil["data"]
         )
+
     )
 
     return PILIH_BULAN
@@ -93,8 +108,11 @@ async def pilih_bulan(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if text == "❌ Batal":
 
         await update.message.reply_text(
+
             "Menu Utama",
-            reply_markup=main_menu()
+
+            reply_markup=keyboard_main()
+
         )
 
         return ConversationHandler.END
@@ -109,6 +127,7 @@ async def pilih_bulan(update: Update, context: ContextTypes.DEFAULT_TYPE):
     for item in bulan_list:
 
         if text == f"📅 {item['label']}":
+
             pilih = item
             break
 
@@ -121,15 +140,21 @@ async def pilih_bulan(update: Update, context: ContextTypes.DEFAULT_TYPE):
         return PILIH_BULAN
 
     hasil = get_dashboard(
+
         pilih["bulan"],
+
         pilih["tahun"]
+
     )
 
     if not hasil["success"]:
 
         await update.message.reply_text(
+
             f"❌ {hasil['message']}",
-            reply_markup=main_menu()
+
+            reply_markup=keyboard_main()
+
         )
 
         return ConversationHandler.END
@@ -175,9 +200,13 @@ async def pilih_bulan(update: Update, context: ContextTypes.DEFAULT_TYPE):
 """
 
     await update.message.reply_text(
+
         pesan,
+
         parse_mode="HTML",
-        reply_markup=main_menu()
+
+        reply_markup=keyboard_main()
+
     )
 
     return ConversationHandler.END
@@ -186,6 +215,7 @@ async def pilih_bulan(update: Update, context: ContextTypes.DEFAULT_TYPE):
 async def pengaturan(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
     await update.message.reply_text(
+
         """⚙️ <b>Pengaturan</b>
 
 🚧 Menu ini masih dalam pengembangan.
@@ -200,5 +230,9 @@ Fitur yang akan datang:
 
 Coming Soon...
 """,
-        parse_mode="HTML"
+
+        parse_mode="HTML",
+
+        reply_markup=keyboard_main()
+
     )
