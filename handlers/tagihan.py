@@ -16,16 +16,12 @@ from states import PILIH_BULAN_TAGIHAN
 
 
 def rupiah(angka):
-
-    return "Rp{:,.0f}".format(
-        angka
-    ).replace(",", ".")
+    return "Rp{:,.0f}".format(angka).replace(",", ".")
 
 
 def progress_bar(progress):
 
     total = 10
-
     isi = round(progress / 10)
 
     return "█" * isi + "░" * (total - isi)
@@ -47,7 +43,7 @@ async def tagihan(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
     await update.message.reply_text(
 
-        "🏠 <b>Pilih Bulan Tagihan</b>",
+        "🏠 <b>Pilih Bulan Dashboard Tagihan</b>",
 
         parse_mode="HTML",
 
@@ -106,7 +102,7 @@ async def pilih_bulan_tagihan(update: Update, context: ContextTypes.DEFAULT_TYPE
     if not hasil["success"]:
 
         await update.message.reply_text(
-            f"❌ {hasil['message']}"
+            hasil["message"]
         )
 
         return ConversationHandler.END
@@ -120,52 +116,73 @@ async def pilih_bulan_tagihan(update: Update, context: ContextTypes.DEFAULT_TYPE
 
 ━━━━━━━━━━━━━━━━━━
 
-💰 <b>Total Tagihan</b>
+💰 Total Tagihan
 
 {rupiah(data["totalSudah"] + data["totalBelum"])}
 
-━━━━━━━━━━━━━━━━━━
-
-💳 <b>Sudah Dibayar</b>
+💳 Sudah Dibayar
 
 {rupiah(data["totalSudah"])}
 
-━━━━━━━━━━━━━━━━━━
-
-💸 <b>Sisa</b>
+💸 Sisa
 
 {rupiah(data["totalBelum"])}
 
 ━━━━━━━━━━━━━━━━━━
-
-📈 <b>Progress</b>
-
-{progress_bar(data["progress"])}
-
-{data["progress"]}%
 """
 
     for item in data["data"]:
 
-        if item["sisa"] == 0:
+        # ==========================
+        # CICILAN
+        # ==========================
 
-            status = "✅ Lunas"
+        if item["jenis"] == "Cicilan":
+
+            pesan += f"""
+
+💻 <b>{item["nama"]}</b>
+
+💳 Cicilan ke-{item["cicilanKe"]} dari {item["totalCicilan"]}
+
+{progress_bar(item["progress"])}
+
+{item["progress"]}%
+
+💰 {rupiah(item["sudahDibayar"])}
+/
+{rupiah(item["totalTagihan"])}
+
+📅 Sisa {item["sisaCicilan"]} cicilan
+
+🟡 {item["status"]}
+
+━━━━━━━━━━━━━━━━━━
+"""
+
+        # ==========================
+        # TETAP
+        # ==========================
 
         else:
 
-            status = f"💸 Sisa {rupiah(item['sisa'])}"
+            pesan += f"""
 
-        pesan += f"""
+🏠 <b>{item["nama"]}</b>
+
+{progress_bar(item["progress"])}
+
+{item["progress"]}%
+
+💰 {rupiah(item["sudahDibayar"])}
+/
+{rupiah(item["totalTagihan"])}
+
+💸 Sisa
+
+{rupiah(item["sisaNominal"])}
 
 ━━━━━━━━━━━━━━━━━━
-
-🏠 <b>{item['nama']}</b>
-
-{progress_bar(item['progress'])}
-
-{rupiah(item['dibayar'])} / {rupiah(item['total'])}
-
-{status}
 """
 
     await update.message.reply_text(
