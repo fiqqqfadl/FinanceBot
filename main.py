@@ -125,7 +125,6 @@ def main():
             port=PORT,
             url_path=WEBHOOK_SECRET,
             webhook_url=f"{WEBHOOK_URL}/{WEBHOOK_SECRET}",
-            secret_token=WEBHOOK_SECRET,
         )
 
     else:
