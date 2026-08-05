@@ -22,7 +22,6 @@ def rupiah(angka):
 def progress_bar(progress):
 
     total = 10
-
     isi = round(progress / 10)
 
     return "█" * isi + "░" * (total - isi)
@@ -64,8 +63,11 @@ async def pilih_bulan_tagihan(update: Update, context: ContextTypes.DEFAULT_TYPE
     if text == "❌ Batal":
 
         await update.message.reply_text(
+
             "Menu Utama",
+
             reply_markup=keyboard_main()
+
         )
 
         return ConversationHandler.END
@@ -82,7 +84,6 @@ async def pilih_bulan_tagihan(update: Update, context: ContextTypes.DEFAULT_TYPE
         if text == f"📅 {item['label']}":
 
             pilih = item
-
             break
 
     if not pilih:
@@ -94,42 +95,33 @@ async def pilih_bulan_tagihan(update: Update, context: ContextTypes.DEFAULT_TYPE
         return PILIH_BULAN_TAGIHAN
 
     hasil = get_dashboard_tagihan(
-
         pilih["bulan"],
-
         pilih["tahun"]
-
     )
 
     if not hasil["success"]:
 
         await update.message.reply_text(
-
             f"❌ {hasil['message']}"
-
         )
 
         return ConversationHandler.END
 
     data = hasil["data"]
 
-    pesan = f"""
-🏠 <b>Dashboard Tagihan</b>
+    pesan = f"""🏠 <b>Dashboard Tagihan</b>
 
 📅 {pilih['label']}
 
 ━━━━━━━━━━━━━━━━━━
 
 💰 <b>Total Tagihan</b>
-
 {rupiah(data["totalSudah"] + data["totalBelum"])}
 
 💳 <b>Sudah Dibayar</b>
-
 {rupiah(data["totalSudah"])}
 
 💸 <b>Sisa</b>
-
 {rupiah(data["totalBelum"])}
 
 📊 <b>Progress Keseluruhan</b>
@@ -151,8 +143,7 @@ async def pilih_bulan_tagihan(update: Update, context: ContextTypes.DEFAULT_TYPE
 
             icon = "🟢" if item["status"] == "Lunas" else "🟡"
 
-            pesan += f"""
-💻 <b>{item['nama']}</b>
+            pesan += f"""💻 <b>{item['nama']}</b>
 
 💳 Cicilan ke-{item['cicilanKe']} dari {item['totalCicilan']}
 
@@ -177,8 +168,7 @@ async def pilih_bulan_tagihan(update: Update, context: ContextTypes.DEFAULT_TYPE
 
             icon = "🟢" if item["status"] == "Lunas" else "🔴"
 
-            pesan += f"""
-🏠 <b>{item['nama']}</b>
+            pesan += f"""🏠 <b>{item['nama']}</b>
 
 {progress_bar(item['progress'])}
 
