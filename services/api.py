@@ -59,14 +59,43 @@ def tambah_transaksi(
         }
 
 
-def get_dashboard():
+def get_bulan():
 
     try:
 
         response = requests.get(
             API_URL,
             params={
-                "action": "dashboard"
+                "action": "bulan"
+            },
+            timeout=10,
+            allow_redirects=True
+        )
+
+        return response.json()
+
+    except Exception as e:
+
+        return {
+            "success": False,
+            "message": str(e),
+            "data": []
+        }
+
+
+def get_dashboard(
+    bulan,
+    tahun
+):
+
+    try:
+
+        response = requests.get(
+            API_URL,
+            params={
+                "action": "dashboard",
+                "bulan": bulan,
+                "tahun": tahun
             },
             timeout=10,
             allow_redirects=True
