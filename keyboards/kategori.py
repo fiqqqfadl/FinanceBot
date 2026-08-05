@@ -9,7 +9,7 @@ def keyboard_kategori(kategori_list):
 
     for item in kategori_list:
 
-        tombol = f"{item['emoji']} {item['kategori']}"
+        tombol = f"{item['icon']} {item['nama']}"
 
         row.append(tombol)
 
