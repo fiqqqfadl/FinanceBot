@@ -113,11 +113,24 @@ def main():
 )
 
     print("=" * 40)
-    print("FinanceBot V2 Running...")
-    print("=" * 40)
+print("FinanceBot V2 Running...")
+print("=" * 40)
+
+if WEBHOOK_URL:
+
+    print("Mode : WEBHOOK")
+    print(f"URL : {WEBHOOK_URL}")
+
+    app.run_webhook(
+        listen="0.0.0.0",
+        port=PORT,
+        url_path=WEBHOOK_SECRET,
+        webhook_url=f"{WEBHOOK_URL}/{WEBHOOK_SECRET}",
+        secret_token=WEBHOOK_SECRET,
+    )
+
+else:
+
+    print("Mode : POLLING")
 
     app.run_polling()
-
-
-if __name__ == "__main__":
-    main()
