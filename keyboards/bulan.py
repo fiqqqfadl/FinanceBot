@@ -1,5 +1,4 @@
 from telegram import (
-    KeyboardButton,
     ReplyKeyboardMarkup
 )
 
@@ -8,17 +7,34 @@ def keyboard_bulan(data):
 
     keyboard = []
 
+    baris = []
+
     for item in data:
 
-        keyboard.append([
-            KeyboardButton(f"📅 {item['label']}")
-        ])
+        baris.append(
+            f"📅 {item['label']}"
+        )
 
-    keyboard.append([
-        KeyboardButton("❌ Batal")
-    ])
+        if len(baris) == 2:
+
+            keyboard.append(baris)
+
+            baris = []
+
+    if baris:
+
+        keyboard.append(baris)
+
+    keyboard.append(
+        ["❌ Batal"]
+    )
 
     return ReplyKeyboardMarkup(
+
         keyboard,
-        resize_keyboard=True
+
+        resize_keyboard=True,
+
+        is_persistent=True
+
     )
