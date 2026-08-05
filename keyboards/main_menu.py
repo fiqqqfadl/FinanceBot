@@ -1,13 +1,13 @@
 from telegram import ReplyKeyboardMarkup
 
 
-def main_menu():
+def keyboard_main():
 
     keyboard = [
 
         ["➖ Pengeluaran", "➕ Pemasukan"],
 
-        ["📊 Dashboard"],
+        ["📊 Dashboard", "🏠 Tagihan"],
 
         ["⚙️ Pengaturan"]
 
