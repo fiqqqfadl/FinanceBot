@@ -30,6 +30,7 @@ from handlers.tagihan import (
 from handlers.transaksi import (
     pilih_kategori,
     input_nominal,
+    input_nominal_foto,
     input_keterangan,
 )
 
@@ -54,7 +55,9 @@ def main():
     )
 
     conversation = ConversationHandler(
+
         allow_reentry=True,
+
         entry_points=[
 
             MessageHandler(
@@ -111,6 +114,11 @@ def main():
             INPUT_NOMINAL: [
 
                 MessageHandler(
+                    filters.PHOTO,
+                    input_nominal_foto
+                ),
+
+                MessageHandler(
                     filters.TEXT & ~filters.COMMAND,
                     input_nominal
                 )
@@ -144,7 +152,7 @@ def main():
     )
 
     print("=" * 40)
-    print("FinanceBot V2 Running...")
+    print("FinanceBot Running...")
     print("=" * 40)
 
     if WEBHOOK_URL:
