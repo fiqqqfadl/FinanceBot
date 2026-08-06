@@ -3,81 +3,151 @@ import requests
 
 from config import OCR_API_KEY
 
-
 OCR_URL = "https://api.ocr.space/parse/image"
+
+
+def normalisasi_nominal(angka: str):
+
+    angka = angka.strip()
+
+    # ==========================
+    # 17.500,00
+    # ==========================
+
+    if "," in angka:
+
+        angka = angka.split(",")[0]
+
+    # ==========================
+    # 17.500.00
+    # ==========================
+
+    if angka.count(".") >= 2:
+
+        bagian = angka.split(".")
+
+        if len(bagian[-1]) == 2:
+
+            angka = ".".join(
+                bagian[:-1]
+            )
+
+    # ==========================
+    # 17,500.00
+    # ==========================
+
+    if "." in angka and "," in angka:
+
+        if angka.rfind(".") > angka.rfind(","):
+
+            angka = angka.split(".")[0]
+
+    angka = angka.replace(".", "")
+    angka = angka.replace(",", "")
+
+    if angka.isdigit():
+
+        return int(angka)
+
+    return None
 
 
 def cari_nominal(text: str):
 
     if not text:
+
         return None
 
-    text = text.replace(",", ".")
+    text = text.upper()
 
-    # ============================
-    # Cari setelah kata TOTAL
-    # ============================
+    keywords = [
 
-    pola_total = [
+        "GRAND TOTAL",
 
-        r"TOTAL\s*[:\-]?\s*RP?\s*([\d\.]+)",
+        "TOTAL BELANJA",
 
-        r"GRAND\s*TOTAL\s*[:\-]?\s*RP?\s*([\d\.]+)",
+        "TOTAL",
 
-        r"JUMLAH\s*[:\-]?\s*RP?\s*([\d\.]+)",
+        "JUMLAH",
 
-        r"TOTAL\s*BELANJA\s*[:\-]?\s*RP?\s*([\d\.]+)"
+        "NOMINAL",
+
+        "RP"
 
     ]
 
-    for pola in pola_total:
+    kandidat = []
 
-        hasil = re.search(
-            pola,
-            text,
-            re.IGNORECASE
-        )
+    # ==========================
+    # Cari dekat keyword
+    # ==========================
 
-        if hasil:
+    for keyword in keywords:
 
-            angka = hasil.group(1)
+        for hasil in re.finditer(
 
-            angka = angka.replace(".", "")
+            keyword,
 
-            if angka.isdigit():
+            text
 
-                return int(angka)
+        ):
 
-    # ============================
+            potongan = text[
+                hasil.start():
+                hasil.start() + 100
+            ]
+
+            semua = re.findall(
+
+                r"\d[\d.,]{1,20}",
+
+                potongan
+
+            )
+
+            for item in semua:
+
+                nilai = normalisasi_nominal(item)
+
+                if nilai and nilai >= 1000:
+
+                    kandidat.append(
+                        nilai
+                    )
+
+    if kandidat:
+
+        return kandidat[0]
+
+    # ==========================
     # Fallback
-    # Ambil angka terbesar
-    # ============================
+    # ==========================
 
     semua = re.findall(
 
-        r"\d[\d\.]{2,}",
+        r"\d[\d.,]{1,20}",
 
         text
 
     )
 
-    angka = []
+    kandidat = []
 
     for item in semua:
 
-        item = item.replace(".", "")
+        nilai = normalisasi_nominal(item)
 
-        if item.isdigit():
+        if nilai and nilai >= 1000:
 
-            angka.append(
-                int(item)
+            kandidat.append(
+                nilai
             )
 
-    if not angka:
+    if not kandidat:
 
         return None
 
-    return max(angka)
+    return max(kandidat)
 
 
 def baca_nominal_gambar(image_bytes):
@@ -91,8 +161,11 @@ def baca_nominal_gambar(image_bytes):
             files={
 
                 "filename": (
+
                     "invoice.jpg",
+
                     image_bytes
+
                 )
 
             },
@@ -117,7 +190,11 @@ def baca_nominal_gambar(image_bytes):
 
         hasil = response.json()
 
-        if not hasil.get("ParsedResults"):
+        if not hasil.get(
+
+            "ParsedResults"
+
+        ):
 
             return {
 
@@ -139,11 +216,18 @@ def baca_nominal_gambar(image_bytes):
 
         )
 
-        nominal = cari_nominal(
+        # ==========================
+        # DEBUG OCR
+        # ==========================
 
-            text
+        print("=" * 60)
+        print("HASIL OCR")
+        print(text)
+        print("=" * 60)
 
-        )
+        nominal = cari_nominal(text)
+
+        print("HASIL PARSER :", nominal)
 
         return {
 
@@ -158,6 +242,8 @@ def baca_nominal_gambar(image_bytes):
         }
 
     except Exception as e:
+
+        print(e)
 
         return {
 
