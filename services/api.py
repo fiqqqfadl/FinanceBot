@@ -2,6 +2,8 @@ import requests
 
 from config import API_URL
 
+TIMEOUT = 30
+
 
 # ===========================
 # INTERNAL
@@ -14,11 +16,27 @@ def _get(params):
         response = requests.get(
             API_URL,
             params=params,
-            timeout=10,
+            timeout=TIMEOUT,
             allow_redirects=True
         )
 
+        response.raise_for_status()
+
         return response.json()
+
+    except requests.exceptions.Timeout:
+
+        return {
+            "success": False,
+            "message": "Server Google Apps Script terlalu lama merespons (timeout 30 detik)."
+        }
+
+    except requests.exceptions.ConnectionError:
+
+        return {
+            "success": False,
+            "message": "Tidak dapat terhubung ke Google Apps Script."
+        }
 
     except Exception as e:
 
@@ -35,10 +53,26 @@ def _post(data):
         response = requests.post(
             API_URL,
             json=data,
-            timeout=10
+            timeout=TIMEOUT
         )
 
+        response.raise_for_status()
+
         return response.json()
+
+    except requests.exceptions.Timeout:
+
+        return {
+            "success": False,
+            "message": "Server Google Apps Script terlalu lama merespons (timeout 30 detik)."
+        }
+
+    except requests.exceptions.ConnectionError:
+
+        return {
+            "success": False,
+            "message": "Tidak dapat terhubung ke Google Apps Script."
+        }
 
     except Exception as e:
 
