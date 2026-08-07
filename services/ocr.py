@@ -6,19 +6,50 @@ from config import OCR_API_KEY
 OCR_URL = "https://api.ocr.space/parse/image"
 
 
+# =====================================
+# NORMALISASI NOMINAL
+# =====================================
+
 def normalisasi_nominal(angka: str):
 
+    if not angka:
+        return None
+
+    angka = angka.upper()
+
+    angka = angka.replace("IDR", "")
+    angka = angka.replace("RP", "")
+    angka = angka.replace(" ", "")
     angka = angka.strip()
 
     # ==========================
+    # Format:
     # 17.500,00
     # ==========================
 
     if "," in angka:
 
-        angka = angka.split(",")[0]
+        kiri, kanan = angka.rsplit(",", 1)
+
+        if len(kanan) == 2:
+
+            angka = kiri
 
     # ==========================
+    # Format:
+    # 17,500.00
+    # ==========================
+
+    if "." in angka:
+
+        kiri, kanan = angka.rsplit(".", 1)
+
+        if len(kanan) == 2:
+
+            angka = kiri
+
+    # ==========================
+    # Format:
     # 17.500.00
     # ==========================
 
@@ -28,19 +59,7 @@ def normalisasi_nominal(angka: str):
 
         if len(bagian[-1]) == 2:
 
-            angka = ".".join(
-                bagian[:-1]
-            )
-
-    # ==========================
-    # 17,500.00
-    # ==========================
-
-    if "." in angka and "," in angka:
-
-        if angka.rfind(".") > angka.rfind(","):
-
-            angka = angka.split(".")[0]
+            angka = ".".join(bagian[:-1])
 
     angka = angka.replace(".", "")
     angka = angka.replace(",", "")
@@ -52,6 +71,10 @@ def normalisasi_nominal(angka: str):
     return None
 
 
+# =====================================
+# CARI NOMINAL
+# =====================================
+
 def cari_nominal(text: str):
 
     if not text:
@@ -60,7 +83,25 @@ def cari_nominal(text: str):
 
     text = text.upper()
 
-    keywords = [
+    print("=" * 60)
+    print(text)
+    print("=" * 60)
+
+    baris = [
+
+        x.strip()
+
+        for x in text.splitlines()
+
+        if x.strip()
+
+    ]
+
+    # =====================================
+    # PRIORITAS TOTAL
+    # =====================================
+
+    keyword_total = [
 
         "GRAND TOTAL",
 
@@ -70,38 +111,25 @@ def cari_nominal(text: str):
 
         "JUMLAH",
 
-        "NOMINAL",
-
-        "RP"
+        "NOMINAL"
 
     ]
 
-    kandidat = []
+    for i, line in enumerate(baris):
 
-    # ==========================
-    # Cari dekat keyword
-    # ==========================
+        if any(
 
-    for keyword in keywords:
+            k in line
 
-        for hasil in re.finditer(
-
-            keyword,
-
-            text
+            for k in keyword_total
 
         ):
 
-            potongan = text[
-                hasil.start():
-                hasil.start() + 100
-            ]
-
             semua = re.findall(
 
-                r"\d[\d.,]{1,20}",
+                r"(?:IDR|RP)?\s*([\d.,]+)",
 
-                potongan
+                line
 
             )
 
@@ -109,46 +137,103 @@ def cari_nominal(text: str):
 
                 nilai = normalisasi_nominal(item)
 
-                if nilai and nilai >= 1000:
+                if nilai:
 
-                    kandidat.append(
-                        nilai
-                    )
+                    return nilai
 
-    if kandidat:
+            if i + 1 < len(baris):
 
-        return kandidat[0]
+                semua = re.findall(
 
-    # ==========================
-    # Fallback
-    # ==========================
+                    r"(?:IDR|RP)?\s*([\d.,]+)",
+
+                    baris[i + 1]
+
+                )
+
+                for item in semua:
+
+                    nilai = normalisasi_nominal(item)
+
+                    if nilai:
+
+                        return nilai
+
+    # =====================================
+    # PRIORITAS IDR / RP
+    # =====================================
+
+    for i, line in enumerate(baris):
+
+        if "IDR" in line or "RP" in line:
+
+            semua = re.findall(
+
+                r"(?:IDR|RP)\s*([\d.,]+)",
+
+                line
+
+            )
+
+            for item in semua:
+
+                nilai = normalisasi_nominal(item)
+
+                if nilai:
+
+                    return nilai
+
+            # Kalau IDR sendirian
+            if i + 1 < len(baris):
+
+                semua = re.findall(
+
+                    r"[\d.,]+",
+
+                    baris[i + 1]
+
+                )
+
+                for item in semua:
+
+                    nilai = normalisasi_nominal(item)
+
+                    if nilai:
+
+                        return nilai
+
+    # =====================================
+    # FALLBACK
+    # =====================================
+
+    kandidat = []
 
     semua = re.findall(
 
-        r"\d[\d.,]{1,20}",
+        r"\d[\d.,]{2,}",
 
         text
 
     )
 
-    kandidat = []
-
     for item in semua:
 
         nilai = normalisasi_nominal(item)
 
-        if nilai and nilai >= 1000:
+        if nilai and 1000 <= nilai <= 100000000:
 
-            kandidat.append(
-                nilai
-            )
+            kandidat.append(nilai)
 
-    if not kandidat:
+    if kandidat:
 
-        return None
+        return max(kandidat)
 
-    return max(kandidat)
+    return None
 
+
+# =====================================
+# OCR
+# =====================================
 
 def baca_nominal_gambar(image_bytes):
 
@@ -216,14 +301,9 @@ def baca_nominal_gambar(image_bytes):
 
         )
 
-        # ==========================
-        # DEBUG OCR
-        # ==========================
-
-        print("=" * 60)
-        print("HASIL OCR")
+        print("\n========== HASIL OCR ==========")
         print(text)
-        print("=" * 60)
+        print("================================\n")
 
         nominal = cari_nominal(text)
 
